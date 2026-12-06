@@ -3,6 +3,9 @@ package com.pocketide.app.network
 import com.pocketide.app.model.ProviderProtocol
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
@@ -146,10 +149,19 @@ class ProviderApiClient {
         readTimeoutMs: Int = 20_000,
     ): HttpResult {
         return runCatching {
-            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            val url = URL(endpoint)
+            require(url.protocol == "https" || url.protocol == "http") {
+                "Provider endpoint must use HTTP or HTTPS."
+            }
+            require(url.host.isNotBlank() && url.userInfo == null) {
+                "Provider endpoint must contain a valid host and no embedded credentials."
+            }
+            val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
+                // Never forward a provider API key through an untrusted redirect.
+                instanceFollowRedirects = false
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "application/json")
                 if (apiKey.isNotBlank()) {
@@ -166,13 +178,16 @@ class ProviderApiClient {
                 }
                 if (body != null) doOutput = true
             }
-            if (body != null) connection.outputStream.use { it.write(body.toByteArray()) }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val responseBody = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            connection.disconnect()
-            HttpResult(code, responseBody)
-        }.getOrElse { HttpResult(0, "", it.message ?: "Network connection failed",) }
+            try {
+                if (body != null) connection.outputStream.use { it.write(body.toByteArray()) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val responseBody = stream?.use(::readBoundedProviderResponse).orEmpty()
+                HttpResult(code, responseBody)
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrElse { HttpResult(0, "", it.message ?: "Network connection failed") }
     }
 
     private fun modelEndpoints(baseUrl: String, protocol: ProviderProtocol): List<String> {
@@ -311,4 +326,27 @@ object ModelResponseParser {
             }
         }.distinctBy { it.id }.sortedWith(compareByDescending<DiscoveredModel> { it.isFree }.thenBy { it.displayName.lowercase() })
     }.getOrDefault(emptyList())
+}
+
+
+private const val MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
+
+/**
+ * Reads provider responses with a strict byte ceiling. Model catalog and validation
+ * responses should be small; an unexpectedly large response must not exhaust app memory.
+ */
+internal fun readBoundedProviderResponse(input: InputStream): String {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        if (total > MAX_PROVIDER_RESPONSE_BYTES) {
+            throw IOException("Provider response exceeded the 1 MiB safety limit.")
+        }
+        output.write(buffer, 0, count)
+    }
+    return output.toString(Charsets.UTF_8.name())
 }
