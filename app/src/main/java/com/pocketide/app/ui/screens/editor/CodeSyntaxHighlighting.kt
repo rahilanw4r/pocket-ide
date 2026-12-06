@@ -53,11 +53,12 @@ private fun syntaxAnnotated(source: String, extension: String): AnnotatedString 
         }
     }
 
+    // Tokenize strings first so comment markers inside URLs and literals remain strings.
+    collect(Regex(""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`"""), codeString)
     collect(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), codeComment)
     if (extension in setOf("py", "pyw", "sh", "bash", "yaml", "yml", "toml")) {
         collect(Regex("""#[^\n]*"""), codeComment)
     }
-    collect(Regex(""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`"""), codeString)
 
     if (extension in setOf("html", "xml", "svg")) {
         collect(Regex("""</?[A-Za-z][^>]*>"""), codeMarkup)
