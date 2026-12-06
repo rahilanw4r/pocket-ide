@@ -62,6 +62,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -609,7 +611,10 @@ private fun CodeEditorView(
     onSave: (String) -> Unit,
     onAiAction: (String) -> Unit = {}
 ) {
-    var content by remember(initialContent) { mutableStateOf(initialContent) }
+    var editorValue by remember(initialContent) {
+        mutableStateOf(TextFieldValue(text = initialContent, selection = TextRange(initialContent.length)))
+    }
+    val content = editorValue.text
     val isModified = content != initialContent
 
     val quickSymbols = listOf(
@@ -741,8 +746,8 @@ private fun CodeEditorView(
                             .padding(vertical = 8.dp, horizontal = 10.dp)
                     ) {
                         BasicTextField(
-                            value = content,
-                            onValueChange = { content = it },
+                            value = editorValue,
+                            onValueChange = { editorValue = it },
                             textStyle = TextStyle(
                                 color = PocketTextPrimary,
                                 fontSize = 11.5.sp,
@@ -750,6 +755,7 @@ private fun CodeEditorView(
                                 lineHeight = 19.sp
                             ),
                             cursorBrush = SolidColor(PocketPrimaryBlue),
+                            visualTransformation = pocketCodeSyntaxTransformation(filePath),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -777,8 +783,29 @@ private fun CodeEditorView(
                                 .background(PocketSurface)
                                 .border(1.dp, PocketBorder, RoundedCornerShape(4.dp))
                                 .clickable {
-                                    val insertion = if (sym == "TAB") "  " else sym
-                                    content += insertion
+                                    val selection = editorValue.selection
+                                    val insertion = when (sym) {
+                                        "TAB" -> "  "
+                                        "{" -> "{}"
+                                        "(" -> "()"
+                                        "[" -> "[]"
+                                        "\"" -> "\"\""
+                                        "'" -> "''"
+                                        else -> sym
+                                    }
+                                    val updated = buildString {
+                                        append(content.substring(0, selection.min))
+                                        append(insertion)
+                                        append(content.substring(selection.max))
+                                    }
+                                    val cursorOffset = selection.min + when (sym) {
+                                        "{", "(", "[", "\"", "'" -> 1
+                                        else -> insertion.length
+                                    }
+                                    editorValue = TextFieldValue(
+                                        text = updated,
+                                        selection = TextRange(cursorOffset)
+                                    )
                                 }
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                             contentAlignment = Alignment.Center

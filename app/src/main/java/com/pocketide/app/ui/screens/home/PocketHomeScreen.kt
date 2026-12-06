@@ -157,25 +157,9 @@ fun PocketHomeScreen(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.2).sp
                             )
-                            // Linux status badge
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(PocketEmerald.copy(alpha = 0.12f))
-                                    .border(1.dp, PocketEmerald.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "PRoot ARM64",
-                                    color = PocketEmerald,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
                         }
                         Text(
-                            text = "Mobile Linux Development",
+                            text = "A workspace for building software",
                             color = PocketTextMuted,
                             fontSize = 11.sp
                         )
@@ -288,7 +272,7 @@ fun PocketHomeScreen(
                         }
                         Column {
                             Text(
-                                text = "Active Coding Engine",
+                                text = "CURRENT AGENT",
                                 color = PocketTextMuted,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
@@ -329,11 +313,17 @@ fun PocketHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "What do you want to build?",
+                        text = "Start with an idea",
                         color = PocketTextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp
+                    )
+                    Text(
+                        text = "Describe what you want to make. Review changes before they run.",
+                        color = PocketTextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
 
                     // Prompt Input Field with inline Send button
@@ -502,7 +492,7 @@ fun PocketHomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Recent Workspaces",
+                        text = "Your projects",
                         color = PocketTextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
@@ -547,13 +537,13 @@ fun PocketHomeScreen(
                                 )
                             }
                             Text(
-                                text = "No workspaces yet",
+                                text = "Your next project starts here",
                                 color = PocketTextPrimary,
                                 fontSize = 14.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Start with a new project or instant sandbox above.",
+                                text = "Create a workspace, import a repository, or ask your AI agent to build something.",
                                 color = PocketTextSecondary,
                                 fontSize = 12.sp
                             )
