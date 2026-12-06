@@ -175,7 +175,7 @@ fun PocketHomeScreen(
                             }
                         }
                         Text(
-                            text = "Mobile Linux Development",
+                            text = "Your Android coding workspace",
                             color = PocketTextMuted,
                             fontSize = 11.sp
                         )
@@ -288,7 +288,7 @@ fun PocketHomeScreen(
                         }
                         Column {
                             Text(
-                                text = "Active Coding Engine",
+                                text = "ACTIVE AI AGENT",
                                 color = PocketTextMuted,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
@@ -329,11 +329,17 @@ fun PocketHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "What do you want to build?",
+                        text = "What are we building today?",
                         color = PocketTextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp
+                    )
+                    Text(
+                        text = "Describe the outcome. Your agent can plan changes, edit files and run commands.",
+                        color = PocketTextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
 
                     // Prompt Input Field with inline Send button
@@ -502,7 +508,7 @@ fun PocketHomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Recent Workspaces",
+                        text = "Your projects",
                         color = PocketTextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
@@ -547,13 +553,13 @@ fun PocketHomeScreen(
                                 )
                             }
                             Text(
-                                text = "No workspaces yet",
+                                text = "Your next project starts here",
                                 color = PocketTextPrimary,
                                 fontSize = 14.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Start with a new project or instant sandbox above.",
+                                text = "Create a workspace, import a repository, or ask your AI agent to build something.",
                                 color = PocketTextSecondary,
                                 fontSize = 12.sp
                             )
