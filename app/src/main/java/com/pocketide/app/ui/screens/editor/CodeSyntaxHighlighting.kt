@@ -54,11 +54,11 @@ private fun syntaxAnnotated(source: String, extension: String): AnnotatedString 
         }
     }
 
-    collect(Regex("""//[^\n]*|/\\*[\\s\\S]*?\\*/"""), codeComment)
+    collect(Regex("""//[^\\n]*|/\\*[\\s\\S]*?\\*/"""), codeComment)
     if (extension in setOf("py", "pyw", "sh", "bash", "yaml", "yml", "toml")) {
-        collect(Regex("""#[^\n]*"""), codeComment)
+    collect(Regex("""//[^\\n]*|/\\*[\\s\\S]*?\\*/"""), codeComment)
     }
-    collect(Regex("""\"""(?s).*?\"""|"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|\x60[^\x60]*\x60"""), codeString)
+    collect(Regex(""""(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|`[^`]*`"""), codeString)
 
     if (extension in setOf("html", "xml", "svg")) {
         collect(Regex("""</?[A-Za-z][^>]*>"""), codeMarkup)
