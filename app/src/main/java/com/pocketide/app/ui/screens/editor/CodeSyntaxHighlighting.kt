@@ -11,7 +11,6 @@ import androidx.compose.ui.text.withStyle
 
 private data class SyntaxToken(val start: Int, val end: Int, val color: Color)
 
-private val codeDefault = Color(0xFFE2EAF7)
 private val codeKeyword = Color(0xFFC4A7FF)
 private val codeString = Color(0xFFA6D9A9)
 private val codeComment = Color(0xFF8294B2)
@@ -56,7 +55,7 @@ private fun syntaxAnnotated(source: String, extension: String): AnnotatedString 
 
     collect(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), codeComment)
     if (extension in setOf("py", "pyw", "sh", "bash", "yaml", "yml", "toml")) {
-    collect(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), codeComment)
+        collect(Regex("""#[^\n]*"""), codeComment)
     }
     collect(Regex(""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`"""), codeString)
 
