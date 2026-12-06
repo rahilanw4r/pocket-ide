@@ -750,6 +750,7 @@ private fun CodeEditorView(
                                 lineHeight = 19.sp
                             ),
                             cursorBrush = SolidColor(PocketPrimaryBlue),
+                            visualTransformation = pocketCodeSyntaxTransformation(filePath),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
