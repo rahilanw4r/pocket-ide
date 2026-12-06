@@ -157,25 +157,9 @@ fun PocketHomeScreen(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.2).sp
                             )
-                            // Linux status badge
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(PocketEmerald.copy(alpha = 0.12f))
-                                    .border(1.dp, PocketEmerald.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "PRoot ARM64",
-                                    color = PocketEmerald,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
                         }
                         Text(
-                            text = "Your Android coding workspace",
+                            text = "A workspace for building software",
                             color = PocketTextMuted,
                             fontSize = 11.sp
                         )
@@ -288,7 +272,7 @@ fun PocketHomeScreen(
                         }
                         Column {
                             Text(
-                                text = "ACTIVE AI AGENT",
+                                text = "CURRENT AGENT",
                                 color = PocketTextMuted,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
@@ -329,14 +313,14 @@ fun PocketHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "What are we building today?",
+                        text = "Start with an idea",
                         color = PocketTextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp
                     )
                     Text(
-                        text = "Describe the outcome. Your agent can plan changes, edit files and run commands.",
+                        text = "Describe what you want to make. Review changes before they run.",
                         color = PocketTextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
