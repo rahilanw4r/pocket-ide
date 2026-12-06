@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -149,14 +150,14 @@ class ProviderApiClient {
         readTimeoutMs: Int = 20_000,
     ): HttpResult {
         return runCatching {
-            val url = URL(endpoint)
-            require(url.protocol == "https" || url.protocol == "http") {
+            val uri = URI(endpoint)
+            require(uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) {
                 "Provider endpoint must use HTTP or HTTPS."
             }
-            require(url.host.isNotBlank() && url.userInfo == null) {
+            require(!uri.host.isNullOrBlank() && uri.userInfo == null) {
                 "Provider endpoint must contain a valid host and no embedded credentials."
             }
-            val connection = (url.openConnection() as HttpURLConnection).apply {
+            val connection = (uri.toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
