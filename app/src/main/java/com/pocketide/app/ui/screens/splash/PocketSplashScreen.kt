@@ -2,7 +2,6 @@ package com.pocketide.app.ui.screens.splash
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,20 +16,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -42,19 +37,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketide.app.BuildConfig
 import com.pocketide.app.R
 import com.pocketide.app.ui.theme.PocketBorder
 import com.pocketide.app.ui.theme.PocketCyan
-import com.pocketide.app.ui.theme.PocketEmerald
-import com.pocketide.app.ui.theme.PocketIndigo
 import com.pocketide.app.ui.theme.PocketObsidian
 import com.pocketide.app.ui.theme.PocketPrimaryBlue
-import com.pocketide.app.ui.theme.PocketPurple
 import com.pocketide.app.ui.theme.PocketSurface
-import com.pocketide.app.ui.theme.PocketSurfaceElevated
 import com.pocketide.app.ui.theme.PocketTextMuted
 import com.pocketide.app.ui.theme.PocketTextPrimary
 import com.pocketide.app.ui.theme.PocketTextSecondary
@@ -65,192 +57,178 @@ fun PocketSplashScreen(
     onSplashFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scale = remember { Animatable(0.72f) }
-    val alpha = remember { Animatable(0f) }
-    val progress = remember { Animatable(0f) }
-    var bootStep by remember { mutableStateOf("Initializing Core Engine...") }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val dotPulse by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
+    val logoScale = remember { Animatable(0.82f) }
+    val contentAlpha = remember { Animatable(0f) }
+    val transition = rememberInfiniteTransition(label = "brand-pulse")
+    val pulse by transition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.08f,
         animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = LinearEasing),
+            animation = tween(1_200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "dotPulse"
+        label = "logo-pulse"
     )
 
     LaunchedEffect(Unit) {
-        // Entrance animation
-        scale.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
-        alpha.animateTo(1f, animationSpec = tween(450))
-
-        // Sequential initialization
-        bootStep = "Loading Linux ARM64 userspace kernel..."
-        progress.animateTo(0.28f, animationSpec = tween(380))
-        delay(220)
-
-        bootStep = "Verifying PRoot isolated sandbox environment..."
-        progress.animateTo(0.62f, animationSpec = tween(420))
-        delay(260)
-
-        bootStep = "Connecting Multi-Agent Copilot orchestrator..."
-        progress.animateTo(0.90f, animationSpec = tween(360))
-        delay(220)
-
-        bootStep = "Pocket IDE ready"
-        progress.animateTo(1f, animationSpec = tween(220))
-        delay(380)
-
+        logoScale.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+        contentAlpha.animateTo(1f, tween(500))
+        delay(1_050)
         onSplashFinished()
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(PocketObsidian),
-        contentAlignment = Alignment.Center
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF080F20),
+                        PocketObsidian,
+                        Color(0xFF101B32)
+                    )
+                )
+            )
     ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 92.dp, end = 26.dp)
+                .size(170.dp)
+                .clip(CircleShape)
+                .background(PocketPrimaryBlue.copy(alpha = 0.07f))
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 18.dp, bottom = 150.dp)
+                .size(130.dp)
+                .clip(CircleShape)
+                .background(PocketCyan.copy(alpha = 0.045f))
+        )
 
         Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(32.dp)
+            verticalArrangement = Arrangement.Center
         ) {
-            // Minimal Squircle Logo Card
             Box(
-                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(112.dp)
-                    .scale(scale.value)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(PocketSurface)
-                    .border(
-                        width = 1.dp,
-                        color = PocketBorder,
-                        shape = RoundedCornerShape(20.dp)
+                    .size(116.dp)
+                    .scale(logoScale.value * pulse)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF1D345C), Color(0xFF12213A))
+                        )
                     )
+                    .border(1.dp, Color(0xFF5279C5).copy(alpha = 0.45f), RoundedCornerShape(30.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                // Official High-Resolution App Logo
                 Image(
                     painter = painterResource(id = R.drawable.app_logo),
-                    contentDescription = "Pocket IDE Logo",
+                    contentDescription = "Pocket IDE",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(82.dp)
+                        .clip(RoundedCornerShape(20.dp))
                 )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(Modifier.height(30.dp))
 
-            // App Brand Typography
             Row(
+                modifier = Modifier.alpha(contentAlpha.value),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.alpha(alpha.value)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(
                     text = "POCKET",
                     color = PocketTextPrimary,
-                    fontSize = 26.sp,
+                    fontSize = 27.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 3.sp,
+                    letterSpacing = 2.6.sp,
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
                     text = "IDE",
-                    color = PocketPrimaryBlue,
-                    fontSize = 26.sp,
+                    color = Color(0xFF78A6FF),
+                    fontSize = 27.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 3.sp,
+                    letterSpacing = 2.6.sp,
                     fontFamily = FontFamily.Monospace
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
+            Spacer(Modifier.height(12.dp))
             Text(
-                text = "Development environment for Android",
+                text = "A complete development workspace.\nBuilt for your Android device.",
                 color = PocketTextSecondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.3.sp,
-                fontFamily = FontFamily.Default,
-                modifier = Modifier.alpha(alpha.value)
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.alpha(contentAlpha.value)
             )
 
-            Spacer(modifier = Modifier.height(44.dp))
-
-            // Sleek Progress Bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.60f)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(PocketBorder)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progress.value)
-                        .height(3.dp)
-                        .background(PocketPrimaryBlue)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Boot Status with Animated Indicator
+            Spacer(Modifier.height(34.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                modifier = Modifier.alpha(contentAlpha.value),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("AI AGENTS", "LINUX", "GIT").forEach { label ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(PocketSurface.copy(alpha = 0.88f))
+                            .border(1.dp, PocketBorder, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 11.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = label,
+                            color = PocketTextSecondary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 34.dp)
+                .alpha(contentAlpha.value),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(6.dp)
-                        .scale(dotPulse)
                         .clip(CircleShape)
                         .background(PocketCyan)
                 )
                 Text(
-                    text = bootStep,
-                    color = PocketTextSecondary,
-                    fontSize = 11.5.sp,
+                    text = "YOUR WORKSPACE, READY WHEN YOU ARE",
+                    color = PocketTextMuted,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.1.sp,
                     fontFamily = FontFamily.Monospace
                 )
             }
-        }
-
-        // Bottom System Tag & Version
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(PocketSurface)
-                    .border(0.8.dp, PocketBorder, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME}",
-                    color = PocketEmerald,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-
             Text(
-                text = "ARM64 Linux Environment",
-                color = PocketTextMuted,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Medium
+                text = "v${BuildConfig.VERSION_NAME}",
+                color = PocketTextMuted.copy(alpha = 0.7f),
+                fontSize = 10.sp
             )
         }
     }
