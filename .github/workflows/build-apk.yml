@@ -1,19 +1,25 @@
-name: Build Pocket IDE APK
+name: Build and publish Pocket IDE
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
+concurrency:
+  group: pocket-ide-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build & Release Custom APK
+  verify-and-release:
+    name: Verify, build and publish APK
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 60
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout source
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -21,58 +27,102 @@ jobs:
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK and NDK
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK and NDK
         run: |
-          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> $GITHUB_ENV
-          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$SDK_ROOT/platform-tools" >> $GITHUB_PATH
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.1.10909125" "cmake;3.22.1" || true
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.1.10909125" "cmake;3.22.1"
 
-      - name: Grant Execute Permission to Gradlew
-        run: chmod +x gradlew
+      - name: Run unit tests
+        run: ./gradlew :app:testOnlineDebugUnitTest --stacktrace
 
-      - name: Build Online Debug APK
+      - name: Build installable ARM64 APK
+        run: ./gradlew :app:assembleOnlineDebug --stacktrace
+
+      - name: Validate APK and release metadata
+        id: package
+        shell: bash
         run: |
-          set -eo pipefail
-          ./gradlew :app:assembleOnlineDebug -x lint --stacktrace 2>&1 | tee /tmp/build.log
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/online/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.pocketide.app'"
+          "$AAPT" dump badging "$APK" | grep -F "native-code: 'arm64-v8a'"
+          VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_CODE="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$VERSION_NAME"
+          test -n "$VERSION_CODE"
+          TAG="v$VERSION_NAME"
+          OUT="Pocket-IDE-$TAG.apk"
+          cp "$APK" "$OUT"
+          sha256sum "$OUT" | tee "$OUT.sha256"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "apk=$OUT" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK Artifact
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Pocket-IDE-Debug-APK
-          path: app/build/outputs/apk/online/debug/*.apk
+          name: Pocket-IDE-${{ steps.package.outputs.tag }}
+          path: |
+            ${{ steps.package.outputs.apk }}
+            ${{ steps.package.outputs.apk }}.sha256
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Publish to GitHub Release
+      - name: Publish versioned GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.package.outputs.tag }}
+          APK: ${{ steps.package.outputs.apk }}
+          VERSION_NAME: ${{ steps.package.outputs.version_name }}
+          VERSION_CODE: ${{ steps.package.outputs.version_code }}
         run: |
-          APK_FILE=$(ls app/build/outputs/apk/online/debug/*.apk | head -n 1)
-          VERSION_NAME=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | awk -F'"' '{print $2}')
-          VERSION_CODE=$(grep 'versionCode =' app/build.gradle.kts | head -n 1 | awk '{print $NF}' | tr -d '\r\n')
-          TAG="v${VERSION_NAME:-1.0.40}"
-          APK_NAME="Pocket-IDE-${TAG}.apk"
-          echo "Publishing release $TAG with $APK_NAME from $APK_FILE"
-          cp "$APK_FILE" "$APK_NAME"
+          set -euo pipefail
+          cat > release_notes.md <<EOF
+          ## Pocket IDE ${TAG}
 
-          cat << 'EOF' > release_notes.md
-          **Minimal, Premium UI/UX Polish, Design System Alignment, and Accessibility Floor.**
+          A mobile-first Android development environment with an ARM64 Linux workspace.
 
-          #### What's New:
-          - **Human-Crafted Engineering Standards**: Clean developer obsidian palette (`#141414`), crisp rectangular button radii (6dp/8dp), zero purple gradients, zero emojis, and zero em dashes.
-          - **Legal & Transparency**: Integrated Terms & Conditions (`TERMS.md`) and Privacy Policy screens directly into app settings and dedicated web documentation.
-          - **Custom Domain & Favicon**: Added official deployment assets (`site/`) with `CNAME` for `pocketide.dev`, favicon, and standalone legal pages.
-          - **Minimal Splash Screen**: Clean, distraction-free startup sequence with solid obsidian background and primary blue loading indicator.
-          - **Tactile Non-Bouncy Interaction**: Replaced bouncy spring physics with precise, tactile non-bouncing feedback.
+          ### Build details
+          - Version: ${VERSION_NAME} (version code ${VERSION_CODE})
+          - Architecture: ARM64 (arm64-v8a)
+          - Minimum Android: 9 (API 28)
+          - Build: Online debug variant, signed for direct installation
+          - Source commit: ${GITHUB_SHA}
+
+          ### Verification
+          - Unit tests completed successfully.
+          - APK signature verified with apksigner.
+          - Package ID and ARM64 native ABI checked before publishing.
+          - SHA-256 checksum is attached alongside the APK.
+
+          ### Installation
+          Download `Pocket-IDE-${TAG}.apk`, install it on an ARM64 Android device, and complete the in-app runtime setup. Existing installs signed with a different key may need to be uninstalled before installing this build; back up local projects and settings first.
           EOF
-
-          export TAG
-          python3 scripts/publish-release.py 2>&1 | tee /tmp/release.log || {
-            echo "::error::Release publish failed! Log output:"
-            cat /tmp/release.log
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Bump versionName/versionCode before publishing."
             exit 1
-          }
+          fi
+          gh release create "$TAG" "$APK" "$APK.sha256" \
+            --title "Pocket IDE $TAG" \
+            --notes-file release_notes.md \
+            --target "$GITHUB_SHA"
