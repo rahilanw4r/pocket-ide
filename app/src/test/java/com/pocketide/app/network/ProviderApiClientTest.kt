@@ -2,6 +2,8 @@ package com.pocketide.app.network
 
 import com.pocketide.app.model.ProviderProtocol
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -42,4 +44,21 @@ class ProviderApiClientTest {
         })
         assertFalse(routing.getBoolean("allow_fallbacks"))
     }
+    @Test
+    fun providerResponseReaderAcceptsSmallPayloads() {
+        val response = readBoundedProviderResponse(ByteArrayInputStream("ok".toByteArray()))
+        assertEquals("ok", response)
+    }
+
+    @Test
+    fun providerResponseReaderRejectsOversizedPayloads() {
+        val oversized = ByteArray(1_048_577)
+        try {
+            readBoundedProviderResponse(ByteArrayInputStream(oversized))
+            throw AssertionError("Expected oversized provider response to be rejected")
+        } catch (expected: IOException) {
+            assertEquals("Provider response exceeded the 1 MiB safety limit.", expected.message)
+        }
+    }
+
 }
