@@ -59,6 +59,11 @@ android {
     // its newer default NDK; local developers may override this explicitly.
     ndkVersion = providers.gradleProperty("mhNdkVersion").orNull ?: "26.1.10909125"
 
+    lint {
+        // The direct APK targets API 28 on purpose (PRoot execution path).
+        disable += "ExpiredTargetSdkVersion"
+    }
+
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
