@@ -1,8 +1,4 @@
-# Pocket IDE
-
-<p align="center">
-  <img src="assets/readme/app_logo.png" alt="Pocket IDE" width="112">
-</p>
+<h1 align="center"><img src=".github/assets/header.svg" width="100%" alt="Pocket IDE: Code on your Android phone" /></h1>
 
 <h3 align="center">A complete development environment for Android.</h3>
 
@@ -35,6 +31,22 @@ It is designed around one idea: **your phone should be able to do real developme
 > **Status:** Pocket IDE v1.0.40 brings a resilient PRoot Linux runtime, complete developer toolchains, and background AI coding agents directly to ARM64 Android devices.
 
 ---
+
+## Start here
+
+**Use it**
+
+1. Download the APK from the [latest release](https://github.com/rahilanw4r/pocket-ide/releases/latest).
+2. Open it and allow installs from your browser if Android asks.
+3. Open the app and create or import a project.
+
+**Get the code**
+
+```bash
+git clone https://github.com/rahilanw4r/pocket-ide.git
+cd pocket-ide
+./gradlew assembleDebug   # on Windows: gradlew.bat assembleDebug
+```
 
 ## What you can do
 
@@ -808,8 +820,4 @@ Third-party components may use different licenses. Their license notices are inc
 - Project: [Pocket IDE](https://github.com/rahilanw4r/pocket-ide)
 - Issues: [GitHub Issues](https://github.com/rahilanw4r/pocket-ide/issues)
 
----
-
-<p align="center">
-  <sub>Pocket IDE · Real development, on Android.</sub>
-</p>
+<p align="center"><img src=".github/assets/footer.svg" width="100%" alt="Made by Rahil Anwar" /></p>
