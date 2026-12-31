@@ -43,18 +43,39 @@ jobs:
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.1.10909125" "cmake;3.22.1"
 
+      - name: Restore private signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MH_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MH_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MH_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MH_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing signing secret for ${name}. See the MH_UPLOAD_* secrets."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "MH_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
       - name: Run unit tests
         run: ./gradlew :app:testOnlineDebugUnitTest --stacktrace
 
       - name: Build installable ARM64 APK
-        run: ./gradlew :app:assembleOnlineDebug --stacktrace
+        env:
+          MH_UPLOAD_STORE_PASSWORD: ${{ secrets.MH_UPLOAD_STORE_PASSWORD }}
+          MH_UPLOAD_KEY_ALIAS: ${{ secrets.MH_UPLOAD_KEY_ALIAS }}
+          MH_UPLOAD_KEY_PASSWORD: ${{ secrets.MH_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleOnlineRelease --stacktrace
 
       - name: Validate APK and release metadata
         id: package
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/online/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          APK="$(find app/build/outputs/apk/online/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           test -s "$APK"
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
@@ -106,7 +127,7 @@ jobs:
           - Version: ${VERSION_NAME} (version code ${VERSION_CODE})
           - Architecture: ARM64 (arm64-v8a)
           - Minimum Android: 9 (API 28)
-          - Build: Online debug variant, signed for direct installation
+          - Build: Online release variant, signed with the private release key
           - Source commit: ${GITHUB_SHA}
 
           ### Verification
